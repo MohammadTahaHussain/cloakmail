@@ -1,28 +1,35 @@
 services:
   server:
-    image: ghcr.io/dreamshive/cloakmail-server:latest
+    build:
+      context: ./packages/server
+      dockerfile: Dockerfile
     ports:
       - "25:25"
-      - "3000:3000"
+    expose:
+      - "3000"
     environment:
-      - REDIS_URL=redis://redis:6379
-      - SMTP_PORT=25
-      - API_PORT=3000
-      - EMAIL_TTL_SECONDS=86400
-      - DOMAIN=${DOMAIN:-localhost}
+      REDIS_URL: redis://redis:6379
+      SMTP_PORT: 25
+      API_PORT: 3000
+      EMAIL_TTL_SECONDS: ${EMAIL_TTL_SECONDS:-5184000}
+      DOMAIN: ${DOMAIN:-temp.propel.pk}
+      MAX_EMAIL_SIZE_MB: 10
     depends_on:
       - redis
     restart: unless-stopped
 
   web:
-    image: ghcr.io/dreamshive/cloakmail-web:latest
-    ports:
-      - "5173:5173"
+    build:
+      context: ./packages/web
+      dockerfile: Dockerfile
+    expose:
+      - "5173"
     environment:
-      - PUBLIC_API_URL=http://server:3000
-      - PUBLIC_APP_NAME=${APP_NAME:-CloakMail}
-      - PUBLIC_EMAIL_DOMAIN=${DOMAIN:-localhost}
-      - PORT=5173
+      PUBLIC_API_URL: ""
+      PUBLIC_APP_NAME: ${APP_NAME:-Propel Temp Mail}
+      PUBLIC_EMAIL_DOMAIN: ${DOMAIN:-temp.propel.pk}
+      API_INTERNAL_URL: http://server:3000
+      PORT: 5173
     depends_on:
       - server
     restart: unless-stopped
